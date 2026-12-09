@@ -1,0 +1,25 @@
+.topbar { display: flex; align-items: center; gap: 18px; padding: 10px clamp(16px, 3vw, 40px); position: sticky; top: 0; z-index: 30; background: var(--c-glass); backdrop-filter: saturate(160%) blur(14px); border-bottom: 1px solid var(--c-border); }
+.brand { display: inline-flex; align-items: center; gap: 14px; color: var(--c-text); text-decoration: none; }
+.cg-logo { height: 32px; width: auto; display: block; }
+:host-context([data-theme='dark']) .cg-logo { filter: brightness(0) invert(1); }
+.divider { width: 1px; height: 26px; background: var(--c-border); }
+.product { font-weight: 700; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
+nav { display: flex; gap: 2px; align-items: center; flex: 1; justify-content: flex-end; }
+nav a { color: var(--c-text); text-decoration: none; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 15px; position: relative; transition: background .12s, color .12s; }
+nav a:hover { background: var(--c-soft); }
+nav a.active { color: var(--c-brand); background: var(--c-brand-soft); }
+.theme, .burger { font: inherit; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; display: grid; place-items: center; flex: none; }
+.theme:hover, .burger:hover { border-color: var(--c-brand); color: var(--c-brand); }
+.burger { display: none; margin-left: auto; }
+main { padding: 28px clamp(16px, 3vw, 40px) 56px; max-width: 1360px; margin: 0 auto; outline: none; min-height: 60vh; }
+.banner { padding: 12px 24px; text-align: center; } .banner.error { background: var(--c-err-bg); color: var(--c-err); }
+.foot { background: #00214a; color: #dbe7f5; margin-top: 24px; }
+.foot-in { max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px); display: grid; gap: 8px; }
+.cg-logo-white { height: 34px; width: auto; filter: brightness(0) invert(1); }
+.foot p { margin: 0; font-size: 14.5px; max-width: 760px } .foot .fine { font-size: 13px; opacity: .75 }
+@media (max-width: 900px) {
+  .burger { display: grid; } .theme { order: 3; }
+  nav { position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; align-items: stretch; background: var(--c-surface); border-bottom: 1px solid var(--c-border); box-shadow: var(--shadow); padding: 8px clamp(16px, 3vw, 40px) 14px; display: none; }
+  nav.open { display: flex; } nav a { padding: 14px 16px; border-radius: 12px; }
+}
+@media (max-width: 480px) { .cg-logo { height: 26px; } .divider, .product { display: none; } }

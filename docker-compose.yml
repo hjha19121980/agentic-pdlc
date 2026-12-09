@@ -1,0 +1,14 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # empty = simulated mode
+      PDLC_API_KEY: ${PDLC_API_KEY:-}
+      PDLC_DB_PATH: /srv/data/pdlc.db
+    volumes: [pdlc-data:/srv/data]
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [backend]
+volumes:
+  pdlc-data:
