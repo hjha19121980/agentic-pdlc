@@ -44,7 +44,17 @@ def test_all_agents_in_every_ide():
 
             assert f".pdlc/agents/{a}.md" in files
 
-    assert len(AGENTS) == 12 and len(PACK_AGENTS) == 13 and PACK_AGENTS['product_manager'].depends_on == ('codebase_analyst',)
+    std = build.build_files("all")
+    langs = ["python", "java", "csharp", "go", "javascript", "typescript", "angular", "react", "c", "cpp"]
+    for l in langs:
+        assert f".pdlc/standards/{l}.md" in std and "MUST" in std[f".pdlc/standards/{l}.md"], l
+    for a_ in ("performance_tester", "privacy_compliance"):
+        assert f".pdlc/agents/{a_}.md" in std and ".claude/agents/pdlc-" + a_.replace("_", "-") + ".md" in build.build_files("claude-code")
+    wf = std[".pdlc/workflow.md"]
+    assert "performance_tester ‖ privacy_compliance" in wf and "not legal" in std[".pdlc/agents/privacy_compliance.md"].lower() and "production" in std[".pdlc/agents/performance_tester.md"].lower()
+    assert ".pdlc/standards/README.md" in std and ".pdlc/standards/custom/README.md" in std
+    assert ".pdlc/standards/" in std[".pdlc/agents/code_review.md"] and ".pdlc/standards/" in std[".pdlc/agents/development.md"]
+    assert len(AGENTS) == 12 and len(PACK_AGENTS) == 15 and PACK_AGENTS['product_manager'].depends_on == ('codebase_analyst',)
 
     cc = build.build_files("claude-code")
 
@@ -82,7 +92,7 @@ def test_api_downloads():
 
         info = c.get("/api/pack").json()
 
-        assert len(info["agents"]) == 13 and {i["id"] for i in info["ides"]} >= {"claude-code", "cursor", "copilot", "generic", "all"}
+        assert len(info["agents"]) == 15 and {i["id"] for i in info["ides"]} >= {"claude-code", "cursor", "copilot", "generic", "all"}
 
         r = c.get("/api/pack/claude-code.zip")
 
@@ -184,6 +194,25 @@ def test_installer_merge_and_tools(tmp_path):
 
     assert {"mutable-default", "dangerous-call", "secret-detected"} <= {f["rule"] for f in rev["findings"]}
 
+    (proj / "users.py").write_text('class User:\n    email: str\n    passport_number: str\nlog.info("login " + email)\nCARD = "4111 1111 1111 1111"\n')
+    pii = run(tool, "pii", ".", cwd=proj)
+    pj = json.loads(pii.stdout)
+    assert {"personal-data-field", "pii-in-log", "card-literal"} <= {f["rule"] for f in pj["findings"]}
+    assert "4111" not in pii.stdout and "passport_number" in pii.stdout  # values redacted, field names reported
+    # load tool: refuses non-local targets, runs against a local server
+    assert "refusing" in json.loads(run(tool, "load", "http://8.8.8.8/", "--duration", "1", cwd=proj).stdout)["error"]
+    import http.server, threading
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        ld = json.loads(run(tool, "load", f"http://127.0.0.1:{srv.server_port}/", "--users", "3", "--duration", "1", "--max-error-pct", "1", cwd=proj).stdout)
+    finally:
+        srv.shutdown()
+    assert ld["requests"] > 0 and ld["error_rate_pct"] == 0 and ld["checks"][0]["passed"] and "p95" in ld["latency_ms"]
     sec = run(tool, "secrets", ".", cwd=proj)
 
     assert "do-not-read-this-value" not in sec.stdout and "abcdefghijklmnop1234" not in sec.stdout

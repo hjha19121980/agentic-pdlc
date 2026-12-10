@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { COMMANDS, FAQ, GLOSSARY, PREREQS, TROUBLE } from '../content';
+import { COMMANDS, FAQ, GLOSSARY, TROUBLE } from '../content';
 
 @Component({
   selector: 'app-docs-page',
@@ -34,21 +34,14 @@ import { COMMANDS, FAQ, GLOSSARY, PREREQS, TROUBLE } from '../content';
         </section>
 
         <section id="prereq" aria-labelledby="h-pre">
-          <h2 id="h-pre">Prerequisites and downloads</h2>
-          <p>Check each tool in a <em>new</em> terminal after installing (Windows: reopen PowerShell / Command Prompt).</p>
-          <div class="card" style="padding:0;overflow:auto">
-            <table class="t"><caption class="sr">Software to install</caption>
-              <thead><tr><th scope="col">Tool</th><th scope="col">Need</th><th scope="col">Version</th><th scope="col">Download</th><th scope="col">Verify</th></tr></thead>
-              <tbody>@for (p of prereqs; track p.name) {
-                <tr><td><strong>{{ p.name }}</strong><div class="small muted">{{ p.why }}</div></td><td>{{ p.level }}</td><td>{{ p.version }}</td>
-                  <td><a [href]="p.url" target="_blank" rel="noopener noreferrer">{{ p.linkText }}</a></td><td><code>{{ p.check }}</code></td></tr>
-              }</tbody></table>
-          </div>
-          <h3>Quick install hints</h3>
+          <h2 id="h-pre">Installing the prerequisites</h2>
+          <p>The full list of required and optional tools, with versions and why each is needed, is on the <a routerLink="/introduction" fragment="prereq">Introduction page</a>. Below are the install steps and download links. Check each tool in a <em>new</em> terminal after installing (Windows: reopen PowerShell / Command Prompt).</p>
+          <h3>Download and verify</h3>
           <ul>
             <li><strong>Python:</strong> download from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">python.org/downloads</a>. On Windows tick “Add python.exe to PATH”. Alternative on Windows: <code>winget install Python.Python.3.12</code>.</li>
             <li><strong>Node.js:</strong> download the LTS installer from <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">nodejs.org/en/download</a>. Alternative on Windows: <code>winget install OpenJS.NodeJS.LTS</code>.</li>
             <li><strong>Git:</strong> <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer">git-scm.com/downloads</a> · Windows: <code>winget install Git.Git</code>.</li>
+            <li>Verify in a new terminal: <code>python --version</code> (Windows alternative: <code>py --version</code>), <code>node --version</code>, <code>git --version</code>.</li>
             <li>Corporate machine? Your IT software catalogue or proxy may control installations – ask your IT service desk if a download is blocked.</li>
           </ul>
         </section>
@@ -83,7 +76,7 @@ import { COMMANDS, FAQ, GLOSSARY, PREREQS, TROUBLE } from '../content';
               <tr><td><code>python .pdlc/tools/pdlc_setup.py mcp</code></td><td>Set up (or change) Jira / Confluence / GitHub connectors; every step skippable</td></tr>
               <tr><td><code>python .pdlc/tools/pdlc_setup.py status</code></td><td>Show which connectors are configured (never prints secrets)</td></tr>
               <tr><td><code>python .pdlc/tools/pdlc_setup.py remove</code></td><td>Delete stored tokens from your user environment</td></tr>
-              <tr><td><code>python .pdlc/tools/pdlc_tools.py review|secrets|deps|a11y|logs …</code></td><td>Real analysis tools used by the agents</td></tr>
+              <tr><td><code>python .pdlc/tools/pdlc_tools.py review|secrets|deps|a11y|logs|pii|load …</code></td><td>Real analysis tools used by the agents (pii = personal-data screening with redacted values; load = simple HTTP load test, local/private targets only by default)</td></tr>
             </tbody></table>
           </div>
         </section>
@@ -113,17 +106,42 @@ import { COMMANDS, FAQ, GLOSSARY, PREREQS, TROUBLE } from '../content';
           <p class="hint">The connector templates follow the vendors' public documentation but IDE and server versions change – if a connector does not start, check the IDE's MCP view and the vendors' current docs (<a href="https://github.com/github/github-mcp-server" target="_blank" rel="noopener noreferrer">GitHub MCP server</a>, <a href="https://www.atlassian.com/platform/remote-mcp-server" target="_blank" rel="noopener noreferrer">Atlassian remote MCP server</a>).</p>
         </section>
 
+        <section id="standards" aria-labelledby="h-std">
+          <h2 id="h-std">Coding standards</h2>
+          <p>The pack ships baseline coding standards in <code>.pdlc/standards/</code>. Each rule has an ID and a severity: <strong>MUST</strong> blocks the review, <strong>SHOULD</strong> is a medium finding, <strong>MAY</strong> is a suggestion.</p>
+          <div class="card" style="padding:0;overflow:auto"><table class="t"><caption class="sr">Available coding standards</caption><thead><tr><th scope="col">Language / framework</th><th scope="col">Rule prefix</th><th scope="col">Applies to</th><th scope="col">Typical tooling</th></tr></thead><tbody>
+            <tr><td><strong>Python</strong></td><td><code>PY</code></td><td>*.py</td><td>ruff/flake8, black, mypy, pytest</td></tr>
+            <tr><td><strong>Java</strong></td><td><code>JV</code></td><td>*.java</td><td>Checkstyle, SpotBugs, JUnit 5</td></tr>
+            <tr><td><strong>C# / .NET</strong></td><td><code>CS</code></td><td>*.cs</td><td>dotnet format, Roslyn analyzers, xUnit</td></tr>
+            <tr><td><strong>Go</strong></td><td><code>GO</code></td><td>*.go</td><td>gofmt, golangci-lint, go test -race</td></tr>
+            <tr><td><strong>JavaScript</strong></td><td><code>JS</code></td><td>*.js, *.mjs</td><td>ESLint, Prettier, Jest/Vitest</td></tr>
+            <tr><td><strong>TypeScript</strong></td><td><code>TS</code></td><td>*.ts, *.tsx</td><td>tsc --noEmit, typescript-eslint</td></tr>
+            <tr><td><strong>Angular</strong></td><td><code>NG</code></td><td>Angular projects</td><td>angular-eslint, ng lint / build / test</td></tr>
+            <tr><td><strong>React</strong></td><td><code>RE</code></td><td>React projects</td><td>ESLint react-hooks / jsx-a11y, Testing Library</td></tr>
+            <tr><td><strong>C</strong></td><td><code>C</code></td><td>*.c, *.h</td><td>clang-tidy, cppcheck, sanitizers</td></tr>
+            <tr><td><strong>C++</strong></td><td><code>CPP</code></td><td>*.cpp, *.hpp</td><td>clang-tidy, cppcheck, sanitizers</td></tr>
+          </tbody></table></div>
+          <ol class="steps">
+            <li><strong>Codebase Analyst</strong> detects the languages and frameworks and lists the matching standards in <code>codebase_inventory.json</code>.</li>
+            <li><strong>Technical Architect</strong> selects the standards for the stack and names them in the technical specification.</li>
+            <li><strong>Development</strong> reads and follows them. <strong>Code Review</strong> checks the diff and cites the rule ID, for example <code>PY-6 (MUST)</code>.</li>
+          </ol>
+          <p><strong>Precedence:</strong> your own standards in <code>.pdlc/standards/custom/</code> (never overwritten by the installer) → the repository's own lint and style configuration → the baseline files.</p>
+          <div class="callout warn"><strong>Please review before relying on them.</strong> The baselines are general good practice drafted for this pack – have your engineering leads review and adapt them. Only Python is checked by bundled tools; for other languages enforcement comes from the project's own linters, formatters and test runners.</div>
+        </section>
+
         <section id="folders" aria-labelledby="h-fold">
           <h2 id="h-fold">What gets installed – folder reference</h2>
           <div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th scope="col">Path</th><th scope="col">Purpose</th></tr></thead><tbody>
             <tr><td><code>.pdlc/workflow.md</code></td><td>The orchestration protocol the IDE's LLM follows</td></tr>
-            <tr><td><code>.pdlc/agents/*.md</code></td><td>The 13 agent definitions (inputs, procedure, outputs, rules)</td></tr>
+            <tr><td><code>.pdlc/agents/*.md</code></td><td>The 15 agent definitions (inputs, procedure, outputs, rules)</td></tr>
+            <tr><td><code>.pdlc/standards/</code></td><td>Baseline coding standards per language (Python, Java, C#, Go, JavaScript, TypeScript, Angular, React, C, C++) and a <code>custom/</code> folder for your own</td></tr>
             <tr><td><code>.pdlc/tools/</code></td><td>Real analysis tools and the connector setup script</td></tr>
             <tr><td><code>.claude/agents, .claude/commands, CLAUDE.md, .mcp.json</code></td><td>Claude Code sub-agents, slash commands, rules and connectors</td></tr>
             <tr><td><code>.cursor/rules, .cursor/commands, .cursor/mcp.json</code></td><td>Cursor rules, commands and connectors</td></tr>
             <tr><td><code>.github/agents, .github/prompts, copilot-instructions.md, .vscode/mcp.json</code></td><td>Copilot custom agents, prompt files, instructions and connectors</td></tr>
             <tr><td><code>AGENTS.md</code></td><td>Generic entry point for other assistants</td></tr>
-            <tr><td><code>pdlc-docs/</code></td><td>Created at run time: artifacts (00-context … 12-monitoring), <code>pdlc-state.json</code>, <code>audit.md</code>, <code>messages.md</code></td></tr>
+            <tr><td><code>pdlc-docs/</code></td><td>Created at run time: artifacts (00-context … 14-privacy-compliance), <code>pdlc-state.json</code>, <code>audit.md</code>, <code>messages.md</code></td></tr>
           </tbody></table></div>
         </section>
 
@@ -165,11 +183,11 @@ import { COMMANDS, FAQ, GLOSSARY, PREREQS, TROUBLE } from '../content';
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr } .toc { position: static } .gloss { grid-template-columns: 1fr } }`],
 })
 export class DocsPage {
-  prereqs = PREREQS; commands = COMMANDS;
+  commands = COMMANDS;
   q = signal('');
   sections = [
-    { id: 'quickstart', label: 'Quick start' }, { id: 'prereq', label: 'Prerequisites & downloads' }, { id: 'installer', label: 'The installer' },
-    { id: 'commands', label: 'Command reference' }, { id: 'integrations', label: 'Integrations (MCP)' }, { id: 'folders', label: 'Folder reference' },
+    { id: 'quickstart', label: 'Quick start' }, { id: 'prereq', label: 'Installing prerequisites' }, { id: 'installer', label: 'The installer' },
+    { id: 'commands', label: 'Command reference' }, { id: 'integrations', label: 'Integrations (MCP)' }, { id: 'standards', label: 'Coding standards' }, { id: 'folders', label: 'Folder reference' },
     { id: 'glossary', label: 'Definitions' }, { id: 'faq', label: 'FAQ' }, { id: 'troubleshooting', label: 'Troubleshooting' },
   ];
   private m = (...t: string[]) => t.join(' ').toLowerCase().includes(this.q().trim().toLowerCase());

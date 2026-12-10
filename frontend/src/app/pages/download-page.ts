@@ -10,7 +10,7 @@ interface Pack {
 }
 
 const META: Record<string, { name: string; icon: string; start: string; blurb: string }> = {
-  'claude-code': { name: 'Claude Code', icon: 'terminal', start: '/pdlc-start <your idea>', blurb: '13 sub-agents, 9 slash commands, CLAUDE.md and MCP config. True parallel agents.' },
+  'claude-code': { name: 'Claude Code', icon: 'terminal', start: '/pdlc-start <your idea>', blurb: '15 sub-agents, 9 slash commands, CLAUDE.md and MCP config. True parallel agents.' },
   cursor: { name: 'Cursor', icon: 'cursor', start: '/pdlc-start', blurb: 'Rules and commands for Cursor chat. Agents run one after another.' },
   copilot: { name: 'GitHub Copilot', icon: 'branch', start: '/pdlc-start (Agent mode)', blurb: 'Custom agents, prompt files and instructions for VS Code / JetBrains.' },
   generic: { name: 'Other assistants', icon: 'wrench', start: 'Follow .pdlc/workflow.md …', blurb: 'AGENTS.md entry point for Codex, Windsurf, Kiro, Cline and others.' },
@@ -63,7 +63,7 @@ python install.py --ide claude-code --target . --zip agentic-pdlc-claude-code.zi
         <li>Production deployment is never done by an agent on its own: the final gate is mandatory and you run the commands.</li>
       </ol>
 
-      <h2>The 13 agents</h2>
+      <h2>The 15 agents</h2>
       <div class="card"><table class="t"><caption class="sr">Agents</caption>
         <thead><tr><th scope="col">Agent</th><th scope="col">Role</th><th scope="col">PDLC stages</th><th scope="col">Runs after</th></tr></thead>
         <tbody>@for (a of p.agents; track a.id) {

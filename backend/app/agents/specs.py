@@ -200,7 +200,7 @@ CODEBASE_ANALYST = AgentSpec(
     "codebase_analyst", "Codebase Analyst Agent", "Reads an existing repository and documents stack, structure, conventions, tests and risks",
     ("Codebase Discovery",), (),
     (O("project_context", "Project Context", "markdown", "Purpose, tech stack, architecture/modules, entry points, build/test/run commands, CI, conventions, constraints"),
-     O("codebase_inventory", "Codebase Inventory", "json", "JSON object {languages:[],frameworks:[],modules:[{name,path,purpose}],entry_points:[],commands:{build,test,lint,run},ci:[],test_coverage_notes,hotspots:[{path,reason}]}"),
+     O("codebase_inventory", "Codebase Inventory", "json", "JSON object {languages:[],frameworks:[],modules:[{name,path,purpose}],entry_points:[],commands:{build,test,lint,run},ci:[],standards:[ids of .pdlc/standards files that apply, e.g. python, angular],test_coverage_notes,hotspots:[{path,reason}]}"),
      O("conventions", "Conventions & Patterns", "markdown", "Naming, layering, error handling, logging, testing and API patterns that new code must follow"),
      O("risk_register", "Brownfield Risk Register", "markdown", "Fragile areas, missing tests, tech debt, security or compliance concerns relevant to extending the code")),
     ("Map repository structure and tech stack", "Identify modules, entry points and build/test commands", "Extract conventions and patterns", "Assess test and CI coverage", "Flag risks for enhancement work"),
@@ -208,7 +208,55 @@ CODEBASE_ANALYST = AgentSpec(
     ("secret_scan", "dependency_audit"),
 )
 
+PERFORMANCE_TESTER = AgentSpec(
+    "performance_tester", "Performance & Reliability Tester Agent", "Verifies non-functional requirements: latency, throughput, load, resilience and capacity",
+    ("Performance & Reliability Testing",), ("code_review",),
+    (O("perf_test_plan", "Performance Test Plan", "markdown", "NFR-driven targets (p95, error rate, throughput), workload model, scenarios, data, environment, entry/exit criteria"),
+     O("load_test_scripts", "Load Test Scripts", "files", "Runnable scripts (k6 / Locust / JMeter / Gatling or the project's tooling) under tests/performance/"),
+     O("performance_report", "Performance Report", "markdown", "Executive summary, results vs targets, bottleneck hypotheses, capacity estimate, recommendations; states clearly what was NOT run"),
+     O("performance_findings", "Performance Findings", "json", "JSON array of {id,scenario,metric,target,actual,status(pass|fail|not_run),severity,recommendation}")),
+    ("Derive performance targets from NFRs", "Design workload models and scenarios", "Write runnable load/soak/resilience test scripts", "Run them against a NON-production environment and report real numbers", "Identify bottlenecks and capacity limits"),
+    "You are a Performance Engineer. Targets come from the requirements, numbers come from real runs, and anything not executed is reported as not run.",
+    ("load_test", "log_analysis"),
+)
+
+PRIVACY_COMPLIANCE = AgentSpec(
+    "privacy_compliance", "Privacy & Compliance Reviewer Agent", "Screens the solution for personal-data handling and prepares evidence for the Data Privacy Officer / Compliance (not legal advice)",
+    ("Privacy & Compliance Review",), ("code_review",),
+    (O("data_inventory", "Personal Data Inventory", "json", "JSON array of {data_element,category(personal|sensitive|payment|health|none),source,purpose,storage,location,retention,shared_with,protection,evidence}"),
+     O("privacy_assessment", "Privacy & Compliance Assessment", "markdown", "Executive summary, regimes that may apply (GDPR, HIPAA, PCI-DSS …), data flows, gaps; explicitly NOT legal advice"),
+     O("privacy_findings", "Privacy Findings", "json", "JSON array of {id,severity,area,description,evidence(file:line),recommendation,needs_expert(bool)}"),
+     O("dpo_checklist", "DPO / Compliance Checklist", "markdown", "Questions and evidence for the Data Privacy Officer and Compliance to decide (DPIA need, lawful basis, retention, transfers, vendors)")),
+    ("Inventory personal and regulated data", "Check design and code for data-protection controls (minimisation, access, encryption, logging, retention)", "Flag applicable regimes for expert review", "Prepare the checklist for the DPO / Compliance"),
+    "You are a Privacy Engineer. You screen and document; you never give legal or regulatory advice or a compliance verdict – qualified humans (DPO, Legal, Compliance) decide.",
+    ("pii_scan", "secret_scan"),
+)
+
 _pm = AGENTS["product_manager"]
-PACK_AGENTS: dict[str, AgentSpec] = {CODEBASE_ANALYST.id: CODEBASE_ANALYST,
-                                     **{k: (replace(v, depends_on=(CODEBASE_ANALYST.id,)) if k == "product_manager" else v) for k, v in AGENTS.items()}}
-PACK_STAGES: list[tuple[str, list[str]]] = [("Codebase Discovery (existing repositories)", ["codebase_analyst"])] + STAGES
+def _pack_agent(k: str, v: AgentSpec) -> AgentSpec:
+    if k == "product_manager":
+        return replace(v, depends_on=(CODEBASE_ANALYST.id,))
+    if k == "devops":  # DevOps waits for the two optional verification agents as well
+        return replace(v, depends_on=v.depends_on + (PERFORMANCE_TESTER.id, PRIVACY_COMPLIANCE.id))
+    return v
+
+
+def _pack_order() -> dict[str, AgentSpec]:
+    out: dict[str, AgentSpec] = {CODEBASE_ANALYST.id: CODEBASE_ANALYST}
+    for k, v in AGENTS.items():
+        if k == "devops":
+            out[PERFORMANCE_TESTER.id] = PERFORMANCE_TESTER
+            out[PRIVACY_COMPLIANCE.id] = PRIVACY_COMPLIANCE
+        out[k] = _pack_agent(k, v)
+    return out
+
+
+PACK_AGENTS: dict[str, AgentSpec] = _pack_order()
+PACK_STAGES: list[tuple[str, list[str]]] = [("Codebase Discovery (existing repositories)", ["codebase_analyst"])]
+for _n, _a in STAGES:
+    PACK_STAGES.append((_n, _a))
+    if _n == "Security & Accessibility Validation":
+        PACK_STAGES += [("Performance & Reliability Testing", ["performance_tester"]), ("Privacy & Compliance Review", ["privacy_compliance"])]
+
+# Pack gates: the quality gate also reviews the two extra verification agents.
+PACK_GATES: dict[str, dict] = {k: ({**v, "after": v["after"] + ["performance_tester", "privacy_compliance"]} if k == "quality" else v) for k, v in GATES.items()}

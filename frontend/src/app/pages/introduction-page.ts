@@ -9,25 +9,18 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
   template: `
     <header class="hero">
       <span class="eyebrow on-dark">AI-driven product development</span>
-      <h1>Build products with a team of 13 AI agents – right inside your IDE</h1>
-      <p class="hero-lead">The <strong>Agentic Product Development Life Cycle</strong> takes an idea to production monitoring using the LLM already built into Claude Code, Cursor or GitHub Copilot –
-        with you approving every important decision, and optional <strong>Jira, Confluence and GitHub</strong> connectors.</p>
+      <h1>Build products with a team of 15 AI agents – right inside your IDE</h1>
+      <p class="hero-lead">The <strong>Agentic Product Development Life Cycle</strong> takes an idea all the way to production monitoring, using the LLM already built into Claude Code, Cursor or GitHub Copilot.</p>
+      <p class="hero-lead sub">You approve every important decision, and optional <strong>Jira, Confluence and GitHub</strong> connectors link the agents to your existing tools.</p>
       <div class="row">
         <a class="btn light" routerLink="/installation">Get the agents →</a>
         <a class="btn ghost-light" routerLink="/docs">Read the docs</a>
       </div>
       <ul class="stats" aria-label="Key facts">
-        <li><strong>13</strong><span>specialised agents</span></li><li><strong>15</strong><span>lifecycle stages</span></li>
+        <li><strong>15</strong><span>specialised agents</span></li><li><strong>15</strong><span>lifecycle stages</span></li>
         <li><strong>4</strong><span>human approval gates</span></li><li><strong>0</strong><span>API keys needed</span></li>
       </ul>
     </header>
-    <nav class="toc card" aria-label="On this page">
-      <a href="#why" (click)="go($event,'why')">Why</a> · <a href="#prereq" (click)="go($event,'prereq')">What to install</a> ·
-      <a href="#arch" (click)="go($event,'arch')">Architecture</a> · <a href="#flow" (click)="go($event,'flow')">Workflow</a> ·
-      <a href="#roles" (click)="go($event,'roles')">Agent roles</a> · <a href="#approve" (click)="go($event,'approve')">Your approvals</a> ·
-      <a href="#mcp" (click)="go($event,'mcp')">Jira / Confluence / GitHub</a>
-    </nav>
-
     <section aria-labelledby="why">
       <h2 id="why">Why Agentic PDLC</h2>
       <div class="grid cols">
@@ -60,7 +53,7 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
       <div class="card diagram">
         <svg viewBox="0 0 1000 560" role="img" aria-labelledby="arch-t arch-d" xmlns="http://www.w3.org/2000/svg">
           <title id="arch-t">Agentic PDLC architecture</title>
-          <desc id="arch-d">The user runs slash commands in the IDE chat. The IDE's LLM acts as the orchestrator, launches the 13 agents, which write artifacts and code into the project directory and optionally use Jira, Confluence and GitHub through MCP connectors. At each gate the orchestrator returns to the user for approval or rejection.</desc>
+          <desc id="arch-d">The user runs slash commands in the IDE chat. The IDE's LLM acts as the orchestrator, launches the 15 agents, which write artifacts and code into the project directory and optionally use Jira, Confluence and GitHub through MCP connectors. At each gate the orchestrator returns to the user for approval or rejection.</desc>
           <defs>
             <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--c-brand)"/></marker>
             <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--c-gate-line)"/></marker>
@@ -84,11 +77,11 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
           <text class="t" x="577" y="251" text-anchor="middle">stops at approval gates</text>
           <text class="s" x="577" y="278" text-anchor="middle">state: pdlc-state.json</text><text class="s" x="577" y="295" text-anchor="middle">audit.md · messages.md</text>
           <!-- agents -->
-          <rect class="b" x="745" y="20" width="245" height="320"/><text class="h" x="867" y="46" text-anchor="middle">13 specialised agents</text>
+          <rect class="b" x="745" y="20" width="245" height="320"/><text class="h" x="867" y="46" text-anchor="middle">15 specialised agents</text>
           <rect class="chip" x="760" y="60" width="215" height="44"/><text class="t" x="867" y="79" text-anchor="middle">Discover &amp; plan</text><text class="s" x="867" y="96" text-anchor="middle">Codebase · Product Mgr · Bus. Analyst</text>
           <rect class="chip" x="760" y="112" width="215" height="44"/><text class="t" x="867" y="131" text-anchor="middle">Design</text><text class="s" x="867" y="148" text-anchor="middle">Solution · Technical · UI/UX</text>
           <rect class="chip" x="760" y="164" width="215" height="44"/><text class="t" x="867" y="183" text-anchor="middle">Build</text><text class="s" x="867" y="200" text-anchor="middle">Development · Code Review</text>
-          <rect class="chip" x="760" y="216" width="215" height="44"/><text class="t" x="867" y="235" text-anchor="middle">Verify</text><text class="s" x="867" y="252" text-anchor="middle">QA · Security · Accessibility</text>
+          <rect class="chip" x="760" y="216" width="215" height="44"/><text class="t" x="867" y="235" text-anchor="middle">Verify</text><text class="s" x="867" y="252" text-anchor="middle">QA · Sec · A11y · Perf · Privacy</text>
           <rect class="chip" x="760" y="268" width="215" height="44"/><text class="t" x="867" y="287" text-anchor="middle">Ship &amp; learn</text><text class="s" x="867" y="304" text-anchor="middle">DevOps · Production Monitoring</text>
           <text class="s" x="867" y="331" text-anchor="middle">parallel where independent</text>
           <!-- project dir -->
@@ -135,7 +128,7 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
     <section aria-labelledby="flow">
       <h2 id="flow">Workflow and gates</h2>
       <p class="muted">Steps in the same column can run in parallel. <span class="gate-key">◆</span> marks a human approval gate.</p>
-      <div class="flow card" role="img" aria-label="Workflow: Codebase Analyst (existing repositories only), Product Manager, Business Analyst, requirements approval, then Solution and Technical Architect in parallel with UI/UX, design approval, Development, Code Review, then QA, Security and Accessibility in parallel, quality approval, DevOps, mandatory production approval, Monitoring.">
+      <div class="flow card" role="img" aria-label="Workflow: Codebase Analyst (existing repositories only), Product Manager, Business Analyst, requirements approval, then Solution and Technical Architect in parallel with UI/UX, design approval, Development, Code Review, then QA, Security, Accessibility, Performance and Privacy in parallel, quality approval, DevOps, mandatory production approval, Monitoring.">
         @for (col of flow; track $index) {
           <div class="fcol" aria-hidden="true">
             @for (n of col; track n.t) { <div class="fnode" [class.gate]="n.g" [class.must]="n.m">{{ n.g ? '◆ ' : '' }}{{ n.t }}</div> }
@@ -209,6 +202,8 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
       </ul>
     </section>
 
+
+
     <section aria-labelledby="limits">
       <h2 id="limits">Good to know</h2>
       <ul>
@@ -223,13 +218,14 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
   styles: [`
     .hero { background: var(--grad); color: #fff; border-radius: 24px; padding: clamp(28px, 5vw, 56px); position: relative; overflow: hidden; box-shadow: var(--shadow-lg) }
     .hero::after { content: ''; position: absolute; right: -80px; top: -80px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%) }
+    .hero h1, .hero-lead { text-wrap: balance } .hero-lead { text-wrap: pretty }
+    .hero-lead { line-height: 1.6; margin: 0 0 10px } .hero-lead.sub { opacity: .88; font-size: 17px }
     .hero h1 { color: #fff; max-width: min(860px, 100%); margin-bottom: 14px; position: relative } .hero-lead { font-size: 18px; max-width: 780px; opacity: .95; position: relative }
     .hero .row { position: relative; margin-top: 18px } .eyebrow.on-dark { background: rgba(255,255,255,.18); color: #fff }
     .stats { list-style: none; display: flex; gap: 14px; flex-wrap: wrap; padding: 0; margin: 28px 0 0; position: relative }
     .stats li { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 10px 18px; display: grid; min-width: 130px; backdrop-filter: blur(4px) }
     .stats strong { font-size: 28px; line-height: 1.1 } .stats span { font-size: 13px; opacity: .9 }
     section { margin-top: 48px; scroll-margin-top: 80px } .cols { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)) }
-    .toc { margin: 18px 0 0; font-size: 15px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; padding: 12px 18px } .toc a { text-decoration: none; font-weight: 600; padding: 4px 10px; border-radius: 999px } .toc a:hover { background: var(--c-brand-soft) }
     .flow { display: flex; align-items: center; gap: 10px; overflow-x: auto; padding: 22px } .fcol { display: flex; flex-direction: column; gap: 10px }
     .fnode { border: 1.5px solid var(--c-border); border-radius: 12px; padding: 10px 14px; background: var(--c-surface); font-size: 14px; white-space: nowrap; font-weight: 600; box-shadow: var(--shadow) }
     .fnode.gate { border: 2px dashed var(--c-gate-line); background: var(--c-gate-bg) } .fnode.must { background: var(--c-warn-bg); border-style: solid }
@@ -245,8 +241,7 @@ export class IntroductionPage {
   flow: { t: string; g?: boolean; m?: boolean }[][] = [
     [{ t: 'Codebase Analyst (existing repos only)' }], [{ t: 'Product Manager' }], [{ t: 'Business Analyst' }], [{ t: 'Requirements approval', g: true }],
     [{ t: 'Solution Architect → Technical Architect' }, { t: 'UI/UX Designer' }], [{ t: 'Design approval', g: true }],
-    [{ t: 'Development' }], [{ t: 'Code Review' }], [{ t: 'QA' }, { t: 'Security' }, { t: 'Accessibility' }],
+    [{ t: 'Development' }], [{ t: 'Code Review' }], [{ t: 'QA' }, { t: 'Security' }, { t: 'Accessibility' }, { t: 'Performance' }, { t: 'Privacy' }],
     [{ t: 'Quality approval', g: true }], [{ t: 'DevOps' }], [{ t: 'Production approval (mandatory)', g: true, m: true }], [{ t: 'Monitoring' }],
   ];
-  go(e: Event, id: string) { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
 }

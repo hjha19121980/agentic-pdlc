@@ -6,6 +6,8 @@
   python .pdlc/tools/pdlc_tools.py deps    <dir>                      requirements.txt vs small built-in advisory list
   python .pdlc/tools/pdlc_tools.py a11y    <file|dir> [--tokens f.json] [--axe URL]   WCAG static checks (+ axe-core via Playwright)
   python .pdlc/tools/pdlc_tools.py logs    <file>                     log analysis: levels, 5xx rate, latency, anomalies
+  python .pdlc/tools/pdlc_tools.py pii     <dir> [--out f.json]       personal-data pattern scan (values redacted; screening aid, not legal advice)
+  python .pdlc/tools/pdlc_tools.py load    <url> [--users N --duration S --p95-ms X --max-error-pct Y --allow-remote]   stdlib HTTP load test (localhost/private by default)
 
 All output is JSON on stdout. Exit code 0 even when findings exist (the agent interprets them).
 """
@@ -19,9 +21,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:  # running from the installed pack
     import a11y as a11y_tool
     import log_analysis
+    import perf
+    import privacy
     import static_analysis as sa
 except ImportError:  # running from the platform source tree
-    from app.tools import a11y as a11y_tool, log_analysis, static_analysis as sa  # type: ignore
+    from app.tools import a11y as a11y_tool, log_analysis, perf, privacy, static_analysis as sa  # type: ignore
 
 for _s in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252
     if hasattr(_s, "reconfigure"):
@@ -119,6 +123,19 @@ def cmd_logs(a):
         emit(log_analysis.analyze(fh.read()), a.out)
 
 
+def cmd_pii(a):
+    files, skipped = read_files(a.path)
+    f = privacy.scan_pii(files)
+    emit({"scanned_files": len(files), "skipped": skipped, "summary": privacy.summarise(f), "findings": f,
+          "note": "Pattern/field-name screening only; values are redacted. Not a legal assessment or a complete DLP scan – a human (DPO / Compliance) decides."}, a.out)
+
+
+def cmd_load(a):
+    res = perf.run_load(a.url, users=a.users, duration=a.duration, method=a.method, allow_remote=a.allow_remote)
+    res["checks"] = perf.evaluate(res, a.p95_ms, a.max_error_pct, a.min_rps)
+    emit(res, a.out)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="pdlc_tools", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -127,6 +144,21 @@ def main(argv=None):
         s.add_argument("path")
         s.add_argument("--out")
         s.set_defaults(fn=fn)
+    s = sub.add_parser("pii")
+    s.add_argument("path")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_pii)
+    s = sub.add_parser("load")
+    s.add_argument("url")
+    s.add_argument("--users", type=int, default=10)
+    s.add_argument("--duration", type=float, default=10.0)
+    s.add_argument("--method", default="GET")
+    s.add_argument("--p95-ms", type=float)
+    s.add_argument("--max-error-pct", type=float)
+    s.add_argument("--min-rps", type=float)
+    s.add_argument("--allow-remote", action="store_true")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_load)
     s = sub.add_parser("a11y")
     s.add_argument("path", nargs="?")
     s.add_argument("--tokens")

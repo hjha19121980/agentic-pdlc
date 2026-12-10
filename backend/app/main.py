@@ -252,7 +252,7 @@ def telemetry(rid: str, body: Telemetry):
 # ------------------------------------------------------------------ IDE agent pack (the primary product)
 @app.get("/api/pack")
 def pack_info():
-    """What can be downloaded: IDE targets, file lists and the 13 agents."""
+    """What can be downloaded: IDE targets, file lists and the 15 agents."""
     return {
         "version": pack_build.VERSION,
         "ides": [{"id": k, "description": v, "download": f"/api/pack/{k}.zip", "files": sorted(pack_build.build_files(k))} for k, v in pack_build.IDES.items()],

@@ -9,7 +9,7 @@ import json
 import zipfile
 from pathlib import Path
 
-from ..agents.specs import GATES, PACK_AGENTS as AGENTS, PACK_STAGES as STAGES, AgentSpec
+from ..agents.specs import PACK_GATES as GATES, PACK_AGENTS as AGENTS, PACK_STAGES as STAGES, AgentSpec
 from .instructions import AGENT_EXTRA, EXT, FILES_TARGET, FOLDERS, INTEGRATIONS, MCP_RULES, SHARED_RULES, TOOL
 
 HERE = Path(__file__).parent
@@ -86,7 +86,7 @@ def agent_markdown(spec: AgentSpec) -> str:
 
 ## Integrations (optional, via MCP connectors – Jira / Confluence / GitHub)
 {integ}
-Rules: see `.pdlc/workflow.md` §12 – read freely, write only after the user's explicit confirmation, and only after the relevant gate is approved.
+Rules: see `.pdlc/workflow.md` §14 – read freely, write only after the user's explicit confirmation, and only after the relevant gate is approved.
 
 ## Hand-offs (append to `pdlc-docs/messages.md`)
 {handoff}
@@ -104,7 +104,7 @@ Update `pdlc-docs/pdlc-state.json` (`agents.{spec.id}.status = "completed"`), th
 
 def workflow_markdown() -> str:
     raw = (HERE / "workflow.md").read_text(encoding="utf-8")
-    stages = ["## Stage → agent map (15 PDLC stages + optional codebase discovery, 13 agents)", "", "| # | Stage | Agent(s) |", "|---|---|---|"]
+    stages = ["## Stage → agent map (15 core PDLC stages + 3 optional stages, 15 agents)", "", "| # | Stage | Agent(s) |", "|---|---|---|"]
     for i, (n, ags) in enumerate(STAGES, 1):
         stages.append(f"| {i} | {n} | " + ", ".join(f"`{a}`" for a in ags) + " |")
     agents = ["", "| Agent id | Name | Depends on | Folder |", "|---|---|---|---|"]
@@ -129,7 +129,7 @@ The user's product idea / request: {args}
 1. If no idea was given, ask for it (one short question). Do not proceed without it.
 2. Create `pdlc-docs/` with `pdlc-state.json` (schema in the workflow), `audit.md`, `messages.md`, `feedback/`.
 3. **Detect the project type.** If the directory already contains source code (manifests such as package.json / pyproject.toml / pom.xml / go.mod, or source files and git history) set `"mode": "enhancement"` in the state; otherwise `"mode": "greenfield"` and mark `codebase_analyst` as `skipped` (reason: greenfield). In enhancement mode `codebase_analyst` runs first and its `pdlc-docs/00-context/` output feeds every later agent. Tell the user which mode was detected and let them correct it.
-4. Ask the user ONE short question (skip if they already specified): which approval gates to enable (default: requirements, design, quality – all ON; `production_deploy` is always ON) and whether to skip any optional agent (ui_ux, qa, code_review, security, accessibility, monitoring).
+4. Ask the user ONE short question (skip if they already specified): which approval gates to enable (default: requirements, design, quality – all ON; `production_deploy` is always ON) and whether to skip any optional agent (ui_ux, qa, code_review, security, accessibility, performance_tester, privacy_compliance, monitoring).
 5. Write the plan (agents, dependencies, parallel groups, gates) into the state file and show it as a short table.
 6. Execute the **/pdlc-next algorithm** from the workflow: run the first agents, validate outputs, and STOP at the first gate that is enabled. Present the gate summary and tell the user to run `/pdlc-approve` or `/pdlc-reject <feedback>`."""),
         "next": ("Continue the PDLC run: run all agents that are ready, stop at the next approval gate", "", """\
@@ -150,10 +150,10 @@ This is an explicit **human rejection**. Feedback: {args}
 If no feedback was given, ask for it and stop. Otherwise read `.pdlc/workflow.md` §5, set the awaiting gate to `rejected` with the comment, set each of the gate's rework agents to `needs_rework` with the feedback in `agents.<id>.feedback` and in `pdlc-docs/feedback/<gate>.md`, log it in the audit file, then re-run those agents and everything downstream (the `/pdlc-next` algorithm) and re-present the gate."""),
         "agent": ("Run a single PDLC agent on demand (e.g. re-run QA, ad-hoc security review)", "<agent_id> [extra instructions]", f"""\
 Arguments: {args}
-The first word is an agent id from `.pdlc/agents/` (codebase_analyst, product_manager, business_analyst, solution_architect, technical_architect, ui_ux, development, code_review, qa, security, accessibility, devops, monitoring). Read `.pdlc/agents/<id>.md` and `.pdlc/workflow.md`, and run that agent now with any extra instructions as additional feedback. Honour its rules and write its outputs. This does not approve or skip any gate."""),
+The first word is an agent id from `.pdlc/agents/` (codebase_analyst, performance_tester, privacy_compliance, product_manager, business_analyst, solution_architect, technical_architect, ui_ux, development, code_review, qa, security, accessibility, devops, monitoring). Read `.pdlc/agents/<id>.md` and `.pdlc/workflow.md`, and run that agent now with any extra instructions as additional feedback. Honour its rules and write its outputs. This does not approve or skip any gate."""),
         "publish": ("Publish approved PDLC artifacts to Jira, Confluence or GitHub via MCP (asks for confirmation)", "<jira|confluence|github> [what]", f"""\
 Arguments: {args}
-Read `.pdlc/workflow.md` §12 and the integration section of the relevant agent definitions. Check that the requested MCP connector is available in this session; if not, explain how to enable it (see `.pdlc/README.md`) and stop.
+Read `.pdlc/workflow.md` §14 and the integration section of the relevant agent definitions. Check that the requested MCP connector is available in this session; if not, explain how to enable it (see `.pdlc/README.md`) and stop.
 Publish only artifacts whose gate is `approved`/`modified`. Typical mappings: jira → epics/stories from `02-requirements/user_stories.json` (record keys in the RTM), bugs from `08-qa/defect_report.md`, improvement items from `12-monitoring/improvement_backlog.json`; confluence → PRD, architecture, technical spec, release notes; github → push the feature branch and open the PR from `06-development/pull_request.md`.
 FIRST show a preview (target project/space/repo, titles, count, any existing duplicates found) and wait for the user's explicit "yes". Then perform the writes, and log each one (system, key/URL, time) in `pdlc-docs/audit.md`."""),
         "connectors": ("Check which Jira / Confluence / GitHub MCP connectors are available and how to set them up", "", """\
@@ -192,8 +192,8 @@ def q(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-BASH_AGENTS = {"codebase_analyst", "development", "code_review", "qa", "security", "accessibility", "devops", "monitoring", "ui_ux", "technical_architect"}
-NO_EDIT = {"codebase_analyst", "code_review", "security", "accessibility", "monitoring"}  # reviewers report; they do not modify code
+BASH_AGENTS = {"codebase_analyst", "performance_tester", "privacy_compliance", "development", "code_review", "qa", "security", "accessibility", "devops", "monitoring", "ui_ux", "technical_architect"}
+NO_EDIT = {"codebase_analyst", "privacy_compliance", "code_review", "security", "accessibility", "monitoring"}  # reviewers report; they do not modify code
 
 
 def claude_tools(aid: str) -> str:
@@ -211,8 +211,8 @@ def orchestrator_block(ide: str) -> str:
     return f"""{BEGIN}
 ## Agentic PDLC
 
-This project uses the **Agentic Product Development Life Cycle**: 13 specialised agents (codebase analyst for existing repositories → product manager → business analyst →
-architects → UI/UX → development → code review → QA/security/accessibility → DevOps → monitoring) driven by *this IDE's own LLM*,
+This project uses the **Agentic Product Development Life Cycle**: 15 specialised agents (codebase analyst for existing repositories → product manager → business analyst →
+architects → UI/UX → development → code review → QA/security/accessibility/performance/privacy → DevOps → monitoring) driven by *this IDE's own LLM*,
 with human approval gates. Full protocol: `.pdlc/workflow.md`. Agent definitions: `.pdlc/agents/*.md`. Outputs: `pdlc-docs/`.
 
 {inv}
@@ -227,9 +227,11 @@ def core_files() -> dict[str, str]:
     f = {".pdlc/workflow.md": workflow_markdown(), ".pdlc/VERSION": VERSION + "\n"}
     for a in AGENTS.values():
         f[f".pdlc/agents/{a.id}.md"] = agent_markdown(a)
+    for sp in sorted((HERE / "standards").rglob("*.md")):
+        f[".pdlc/standards/" + sp.relative_to(HERE / "standards").as_posix()] = sp.read_text(encoding="utf-8")
     f[".pdlc/tools/pdlc_tools.py"] = (HERE / "tools_cli.py").read_text(encoding="utf-8")
     f[".pdlc/tools/pdlc_setup.py"] = (HERE / "setup_cli.py").read_text(encoding="utf-8")
-    for n in ("static_analysis.py", "a11y.py", "log_analysis.py"):
+    for n in ("static_analysis.py", "a11y.py", "log_analysis.py", "privacy.py", "perf.py"):
         f[f".pdlc/tools/{n}"] = (TOOLS_SRC / n).read_text(encoding="utf-8")
     f[".pdlc/README.md"] = f"""# Agentic PDLC v{VERSION}
 

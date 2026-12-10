@@ -8,7 +8,7 @@ from __future__ import annotations
 TOOL = "python .pdlc/tools/pdlc_tools.py"
 
 FOLDERS = {
-    "codebase_analyst": "00-context",
+    "codebase_analyst": "00-context", "performance_tester": "13-performance", "privacy_compliance": "14-privacy-compliance",
     "product_manager": "01-product", "business_analyst": "02-requirements", "solution_architect": "03-solution-architecture",
     "technical_architect": "04-technical-design", "ui_ux": "05-ux-design", "development": "06-development", "code_review": "07-code-review",
     "qa": "08-qa", "security": "09-security", "accessibility": "10-accessibility", "devops": "11-devops", "monitoring": "12-monitoring",
@@ -18,6 +18,7 @@ EXT = {"markdown": "md", "json": "json", "mermaid": "mmd", "code": "sql", "yaml"
 # artifact keys with format 'files' are written into the real project, plus a manifest in pdlc-docs
 FILES_TARGET = {
     "source_code": "the application source tree (follow the repository's existing layout and conventions; greenfield: the layout in `tech_spec`)",
+    "load_test_scripts": "`tests/performance/` (k6 / Locust / JMeter / Gatling – whatever matches the project's stack and what is installed)",
     "unit_tests": "the project's existing test directory (greenfield: `tests/`)",
     "test_scripts": "`tests/qa/` (or the project's convention for integration/acceptance/e2e tests)",
     "deployment_config": "the repository root / `deploy/` (Dockerfile, docker-compose.yml, k8s manifests …)",
@@ -35,6 +36,34 @@ SHARED_RULES = """\
 - **Send handoff messages** by appending to `pdlc-docs/messages.md` (format in `.pdlc/workflow.md`)."""
 
 AGENT_EXTRA: dict[str, dict] = {
+    "performance_tester": {
+        "procedure": [
+            "Read the NFRs and business rules (`pdlc-docs/02-requirements/`), the architecture and technical spec (`03-…`, `04-…`) and, for existing repositories, `pdlc-docs/00-context/`. Extract measurable targets (p95/p99 latency, throughput, error rate, availability, data volume, concurrency). If a target is missing, propose a clearly labelled assumption and ask the user to confirm it (max 5 questions).",
+            "Write `perf_test_plan.md`: targets, workload model (user mix, arrival rate, think time, data volume), scenarios (baseline, load, stress, spike, soak, resilience/failure injection where relevant), test data, environment requirements and entry/exit criteria.",
+            "Write runnable test scripts into `tests/performance/` using the tool that matches the stack and is installed or standard for it (k6, Locust, JMeter, Gatling); add a short README on how to run them and the parameters.",
+            "Ask the user which environment may be loaded. **Never run load tests against production**, shared or third-party systems; load only a local, dev or dedicated test environment the user confirms. Start low and ramp up.",
+            f"For quick smoke-level numbers use `{TOOL} load <url> --users N --duration S --p95-ms X --max-error-pct Y` (localhost/private addresses only unless the user confirmed a non-production remote and you pass `--allow-remote`). Use your scripted tool for realistic scenarios if it is installed.",
+            "Write `performance_report.md` and `performance_findings.json`: quote real results only; mark every scenario that was not executed as `not_run` and say why. Identify likely bottlenecks (slow queries, N+1, missing indexes/caching, blocking calls, thread/pool limits) with evidence from the code or measurements, never from guesses presented as facts.",
+            "Set verdicts per target: pass / fail / not_run. Any failed target is a blocking finding for the quality gate; unrun targets must be visible in the gate summary.",
+        ],
+        "tools": [f"`{TOOL} load <url> [--users N --duration S --p95-ms X --max-error-pct Y --min-rps Z]` – stdlib HTTP load test (indicative, single machine)", f"`{TOOL} logs <file>` – latency / error analysis of server logs", "the project's own load tool (k6 / Locust / JMeter / Gatling) when installed"],
+        "handoff": [("development", "Performance defects with evidence (endpoint, query, measurement) and a suggested fix."), ("devops", "Resource sizing, autoscaling and monitoring thresholds derived from the results.")],
+        "quality": "Every target traces to an NFR or a confirmed assumption; every number comes from a real run (with command and environment named); unrun scenarios are labelled `not_run`; no production system was loaded.",
+    },
+    "privacy_compliance": {
+        "procedure": [
+            "Read the requirements (esp. NFRs and anything the Business Analyst flagged), design artifacts, the data schema and, if code exists, the source. If run early (via `/pdlc-agent privacy_compliance` before development), produce an **early screening** from requirements and design only and say so.",
+            f"Run `{TOOL} pii <repo> --out pdlc-docs/14-privacy-compliance/pii_scan.json` (values are redacted) and `{TOOL} secrets <repo>`; review the hits manually – patterns produce false positives. Never open or print `.env` files or real personal data.",
+            "Build `data_inventory.json`: every personal / sensitive / payment / health data element, where it comes from, purpose, where it is stored and logged (file:line / table), retention, who it is shared with (third parties, MCP/AI tools, analytics) and how it is protected (encryption, masking, access control).",
+            "Check the design and code for data-protection basics: data minimisation, purpose limitation, access control and least privilege, encryption in transit/at rest, no personal data or secrets in logs, retention/deletion capability, export/erasure support, consent handling, audit trail, cross-border transfers and vendor/sub-processor use.",
+            "Write `privacy_assessment.md`: executive summary first, then data flows, the regimes that **may** apply (GDPR, HIPAA, PCI-DSS, local laws) and why, gaps and recommendations. Distinguish facts (evidence), analysis and opinion. State clearly that this is a screening aid and **not legal or regulatory advice or a compliance verdict**.",
+            "Write `privacy_findings.json` (severity, evidence, recommendation; `needs_expert: true` where a legal/privacy judgement is required) and `dpo_checklist.md` with the open questions and evidence for the Data Privacy Officer / Compliance (DPIA need, lawful basis, retention, transfers, vendors).",
+            "Do not copy client names, project codes, real personal data or internal financials into the artifacts beyond what is needed; reference locations instead of values.",
+        ],
+        "tools": [f"`{TOOL} pii <dir> [--out file]` – personal-data pattern and field-name scan (values redacted)", f"`{TOOL} secrets <dir>` – secret scan (values never printed)"],
+        "handoff": [("development", "Concrete privacy defects (e.g. personal data in logs) with file:line and the fix."), ("devops", "Retention, encryption, access and logging settings to apply in deployment."), ("product_manager", "Open privacy decisions that need a product or legal/DPO answer.")],
+        "quality": "Every finding has evidence (file:line or artifact); regimes are flagged as 'may apply', never as conclusions; nothing reads as legal advice; no personal data values were copied into artifacts.",
+    },
     "codebase_analyst": {
         "procedure": [
             "Detect whether the project has existing code: look for source files, a package/build manifest (package.json, pyproject.toml, pom.xml, *.csproj, go.mod …) and git history. If it is empty or only scaffolding, write a short `project_context.md` stating **greenfield**, mark the other outputs minimal, and finish.",
@@ -43,6 +72,7 @@ AGENT_EXTRA: dict[str, dict] = {
             "Read a representative sample of source and test files to extract conventions: naming, layering, error handling, logging, API style, test style. Write them as rules new code must follow, with example file paths.",
             f"Run `{TOOL} secrets` and `{TOOL} deps` on the repository and summarise the findings (never print secret values).",
             "Identify hotspots and risks: very large or untested modules, outdated dependencies, duplicated logic, missing CI, compliance-sensitive data (flag GDPR/HIPAA/PCI-DSS and recommend the Data Privacy Officer / Compliance).",
+            "Detect the languages and frameworks and map them to the baseline standards in `.pdlc/standards/` (python, java, csharp, go, javascript, typescript, angular, react, c, cpp). List them in `codebase_inventory.json` → `standards`, note which `.pdlc/standards/custom/` files exist, and record where the repository's own lint/format config contradicts a baseline rule in `conventions.md`.",
             "Write the four artifacts. Keep `project_context.md` under ~300 lines: later agents read it first.",
         ],
         "tools": [f"`{TOOL} secrets` – secret scan (values never printed)", f"`{TOOL} deps` – dependency audit", f"`{TOOL} review <path>` – quick static review of selected Python files"],
@@ -90,7 +120,7 @@ AGENT_EXTRA: dict[str, dict] = {
         "procedure": [
             "Turn the architecture into an implementable low-level design: modules, service boundaries, contracts.",
             "Write an OpenAPI 3 specification, SQL DDL schema (with indexes/constraints) and Mermaid sequence diagrams for the key flows.",
-            "Define coding standards (match the repo's linters/formatters if present), error-handling and logging conventions, security requirements.",
+            "Define coding standards for the chosen stack: select the matching files from `.pdlc/standards/` (`custom/` first, then the repository's own lint/style config, then the baseline files), list them in the technical specification, and add only project-specific additions or justified deviations. Also define error-handling and logging conventions and security requirements.",
             "Validate the OpenAPI YAML and DDL syntactically if tooling is available (e.g. `python -c \"import yaml\"`), otherwise review by eye and say so.",
         ],
         "tools": [],
@@ -111,7 +141,7 @@ AGENT_EXTRA: dict[str, dict] = {
     },
     "development": {
         "procedure": [
-            "Read the approved technical specification, API spec, schema, UI spec and (existing repositories) `pdlc-docs/00-context/project_context.md`, `conventions.md` and `risk_register.md`; use the build/test commands recorded in `codebase_inventory.json`. **Do not start before the design gate is approved.**",
+            "Read the coding standards named in the technical specification / `codebase_inventory.json` (`standards`) from `.pdlc/standards/` and follow them (precedence: `custom/` > the repository's own lint/style config > baseline). Read the approved technical specification, API spec, schema, UI spec and (existing repositories) `pdlc-docs/00-context/project_context.md`, `conventions.md` and `risk_register.md`; use the build/test commands recorded in `codebase_inventory.json`. **Do not start before the design gate is approved.**",
             "Create a feature branch `pdlc/<slug>` (`git switch -c`). Never commit to main/master; never push unless the user asks.",
             "Implement APIs, services, data models, migrations and frontend components in the project's EXISTING languages, layout and conventions. Support whatever stack the repo uses; for greenfield follow `tech_spec`.",
             "Keep the diff minimal: no unrelated refactors, no reformatting of untouched files.",
@@ -127,6 +157,7 @@ AGENT_EXTRA: dict[str, dict] = {
     "code_review": {
         "procedure": [
             "Review the diff against the base branch (`git diff <base>...HEAD`) for correctness, maintainability, security, performance, duplication and standards.",
+            "Identify the languages/frameworks in the diff and load the matching coding standards from `.pdlc/standards/` (see its README for precedence: `custom/` > the repository's own lint/style config > baseline files). Check the diff against them and **cite the rule ID and severity in every standards finding** (e.g. `PY-6 (MUST)`); a violated MUST rule is a high finding. Do not enforce a baseline rule that the repository's own config explicitly contradicts – note the deviation instead.",
             f"Run the static analyser on the Python code: `{TOOL} review . --out pdlc-docs/07-code-review/analysis.json` and run the project's own linters/type-checkers for other languages. Quote real results.",
             "Write findings with file:line, severity (critical/high/medium/low), why it matters and a concrete fix.",
             "Compute `quality_score.json`: `{score, grade, verdict}`; verdict `changes_requested` if any critical/high finding remains, else `approved`.",
@@ -202,6 +233,8 @@ AGENT_EXTRA: dict[str, dict] = {
 # Optional MCP integrations (Jira / Confluence via the Atlassian MCP server, GitHub via the GitHub MCP server).
 # READ operations are free; WRITE operations (create/update/comment/publish/PR) always need the user's explicit confirmation.
 INTEGRATIONS: dict[str, list[str]] = {
+    "performance_tester": ["**Jira (write, with confirmation):** create performance defects from failed targets in `performance_findings.json`.", "**GitHub (read):** read CI results and recent changes to the hot paths."],
+    "privacy_compliance": ["**Jira (write, with confirmation):** create privacy findings for the team; put only locations and descriptions in tickets – never personal data values.", "**Confluence (read):** read existing privacy / data-classification policies the user references."],
     "codebase_analyst": ["**GitHub (read):** read open issues, recent PRs and branches for context on the area being changed.", "**Confluence (read):** read existing architecture or onboarding pages the user references."],
     "product_manager": ["**Confluence/Jira (read):** if the user points to a Confluence space/page or a Jira epic/project, read them as additional context for vision and PRD.",
                         "**Confluence (write, after `requirements` gate + user confirmation):** publish the PRD / vision as a Confluence page via `/pdlc-publish confluence`."],

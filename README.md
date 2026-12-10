@@ -1,6 +1,6 @@
 # Agentic PDLC – agents for your IDE
 
-A pack of **13 specialised AI agents** that run the whole product development lifecycle (ideation → requirements → architecture →
+A pack of **15 specialised AI agents** that run the whole product development lifecycle (ideation → requirements → architecture →
 design → development → review → QA / security / accessibility → CI/CD → monitoring → continuous improvement) **inside your own IDE and
 project directory, using the IDE's built-in LLM**. No API key. No server-side LLM. Humans approve at gates.
 
@@ -10,11 +10,11 @@ project directory, using the IDE's built-in LLM**. No API key. No server-side LL
 
 | IDE | What you get |
 |---|---|
-| **Claude Code** (CLI, VS Code/JetBrains, desktop) | 13 sub-agents `.claude/agents/pdlc-*.md`, 7 slash commands `.claude/commands/pdlc-*.md`, `CLAUDE.md` block |
+| **Claude Code** (CLI, VS Code/JetBrains, desktop) | 15 sub-agents `.claude/agents/pdlc-*.md`, 7 slash commands `.claude/commands/pdlc-*.md`, `CLAUDE.md` block |
 | **Cursor** | `.cursor/rules/pdlc-*.mdc`, `.cursor/commands/pdlc-*.md` |
 | **GitHub Copilot** | `.github/agents/pdlc-*.agent.md`, `.github/prompts/pdlc-*.prompt.md`, `copilot-instructions.md` block |
 | **Other** (Codex, Windsurf, Kiro, Cline …) | `AGENTS.md` block |
-| all | `.pdlc/` – workflow protocol, 13 agent definitions, tools (always included) |
+| all | `.pdlc/` – workflow protocol, 15 agent definitions, tools (always included) |
 
 ```bash
 # 1. get the installer + pack – from the running web app (Installation page) …
@@ -48,10 +48,10 @@ Tokens are typed into a hidden prompt and stored in **your user environment** (W
 /pdlc-publish jira       # push approved artifacts (preview + your confirmation first)
 ```
 
-## The 13 agents
+## The 15 agents
 `codebase_analyst` (existing repositories only) · `product_manager` · `business_analyst` · `solution_architect` · `technical_architect` · `ui_ux` · `development` · `code_review` ·
-`qa` · `security` · `accessibility` · `devops` · `monitoring` – each defined in `.pdlc/agents/<id>.md` (inputs, procedure, outputs,
-tools, hand-offs, quality bar, rules). 53 artifacts are written to `pdlc-docs/00-context … 12-monitoring/`; code and tests go into your real source tree.
+`qa` · `security` · `accessibility` · `performance_tester` · `privacy_compliance` · `devops` · `monitoring` – each defined in `.pdlc/agents/<id>.md` (inputs, procedure, outputs,
+tools, hand-offs, quality bar, rules). 53 artifacts are written to `pdlc-docs/00-context … 14-privacy-compliance/`; code and tests go into your real source tree.
 
 ## New project or existing repository
 `/pdlc-start` detects whether the directory already contains code. **Existing repository → enhancement mode:** the Codebase Analyst runs first
@@ -60,6 +60,19 @@ agent reads it, designs within the current architecture, follows the conventions
 the analyst is skipped automatically. Re-run it any time with `/pdlc-agent codebase_analyst`. Like the rest of the pack this is prompt-driven
 and not yet exercised in live IDE sessions.
 
+## Coding standards
+`.pdlc/standards/` ships baseline standards with numbered MUST / SHOULD / MAY rules for Python, Java, C#, Go, JavaScript, TypeScript, Angular,
+React, C and C++. Development follows them, Code Review cites the rule ID of each violation, and Technical Architect names them in the technical
+spec. Precedence: `.pdlc/standards/custom/` (never overwritten by the installer) > the repository's own lint/style config > the baselines.
+They are drafts for your engineering leads to review; only Python is checked by bundled tools, other languages rely on the project's own linters.
+
+## Performance testing and privacy review
+Two verification agents run with QA, Security and Accessibility and are reviewed at the quality gate. **Performance & Reliability Tester**: derives
+targets from the NFRs, writes load-test scripts to `tests/performance/`, runs them only against a local / dev / dedicated test environment you confirm
+(never production) and reports real numbers – anything not run is `not_run`. **Privacy & Compliance Reviewer**: inventories personal data, scans for
+PII patterns (values redacted), checks controls and prepares a checklist for your Data Privacy Officer. It is a screening aid, **not legal or
+regulatory advice or a compliance verdict**.
+
 ## How the orchestration works without a server
 `.pdlc/workflow.md` is the protocol the IDE's LLM follows: dependency graph with parallel groups (Claude Code launches independent
 agents as parallel sub-agents), state in `pdlc-docs/pdlc-state.json`, inter-agent messages in `pdlc-docs/messages.md`, append-only
@@ -67,7 +80,7 @@ audit log, output validation, rework loops (code review → development, max 2; 
 feedback), and four gates: requirements, design, quality and **production deployment (mandatory, cannot be disabled)**.
 
 ## Real tools (no LLM needed) – `python .pdlc/tools/pdlc_tools.py`
-`review` (AST quality score) · `secrets` (values never printed, `.env` never read) · `deps` · `a11y` (static WCAG checks + token contrast + optional axe-core/Playwright) · `logs` (5xx rate, p95, anomalies). Python 3.9+, stdlib only.
+`review` (AST quality score) · `secrets` (values never printed, `.env` never read) · `deps` · `a11y` (static WCAG checks + token contrast + optional axe-core/Playwright) · `pii` (personal-data screening, values redacted) · `load` (stdlib HTTP load test; localhost/private targets unless `--allow-remote`) · `logs` (5xx rate, p95, anomalies). Python 3.9+, stdlib only.
 
 ## Honest limits
 * **The orchestration is prompt-driven**: it relies on the IDE's LLM following `.pdlc/workflow.md`. Gates are enforced by instruction plus the state file, not by code – a model can still make mistakes, so review the `audit.md` and keep production credentials out of the project.

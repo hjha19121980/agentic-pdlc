@@ -7,7 +7,7 @@ import { Catalog } from '../models';
   template: `
     <span class="eyebrow">The team</span>
     <h1>Agents &amp; lifecycle</h1>
-    <p class="lead">13 specialised agents cover the 15 PDLC stages, plus optional codebase discovery for existing repositories. Agents share context through artifacts and exchange messages.</p>
+    <p class="lead">15 specialised agents cover the 15 core PDLC stages plus three optional ones: codebase discovery, performance testing and privacy review. Agents share context through artifacts and exchange messages.</p>
     @if (cat(); as c) {
       <h2>Lifecycle stages</h2>
       <ol class="stages">

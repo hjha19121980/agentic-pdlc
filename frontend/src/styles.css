@@ -91,3 +91,7 @@ img, svg { max-width: 100%; }
   body { font-size: 15.5px; } h2 { font-size: 22px; } .card { padding: 16px; border-radius: 12px; } .scroll-hint { display: block; }
   table.t th, table.t td { padding: 10px 12px; } .btn { min-height: 44px; }
 }
+
+/* Anchor targets must clear the sticky header (approx. 66px desktop / 62px mobile) */
+section[id], h2[id], h3[id] { scroll-margin-top: 92px; }
+@media (max-width: 900px) { section[id], h2[id], h3[id] { scroll-margin-top: 84px; } }
