@@ -10,7 +10,7 @@ interface Pack {
 }
 
 const META: Record<string, { name: string; icon: string; start: string; blurb: string }> = {
-  'claude-code': { name: 'Claude Code', icon: 'terminal', start: '/pdlc-start <your idea>', blurb: '15 sub-agents, 9 slash commands, CLAUDE.md and MCP config. True parallel agents.' },
+  'claude-code': { name: 'Claude Code', icon: 'terminal', start: '/pdlc-start <your idea>', blurb: '15 sub-agents, 10 slash commands, CLAUDE.md and MCP config. True parallel agents.' },
   cursor: { name: 'Cursor', icon: 'cursor', start: '/pdlc-start', blurb: 'Rules and commands for Cursor chat. Agents run one after another.' },
   copilot: { name: 'GitHub Copilot', icon: 'branch', start: '/pdlc-start (Agent mode)', blurb: 'Custom agents, prompt files and instructions for VS Code / JetBrains.' },
   generic: { name: 'Other assistants', icon: 'wrench', start: 'Follow .pdlc/workflow.md …', blurb: 'AGENTS.md entry point for Codex, Windsurf, Kiro, Cline and others.' },
@@ -51,7 +51,7 @@ const META: Record<string, { name: string; icon: string; start: string; blurb: s
 python install.py                                   # guided – asks the questions
 # non-interactive / offline:
 python install.py --ide claude-code --target . --zip agentic-pdlc-claude-code.zip --setup-mcp skip</pre>
-        <p class="small muted">Or simply unzip the pack into the root of your project. Need Python or Git first? See <a routerLink="/docs" fragment="prereq">Docs → Prerequisites &amp; downloads</a>.</p>
+        <p class="small muted">Or simply unzip the pack into the root of your project – note that unzipping does <strong>not</strong> ask about Jira / Confluence tokens; run <code>python .pdlc/tools/pdlc_setup.py mcp</code> afterwards to set them up. The installer asks only in an interactive terminal (PowerShell, Command Prompt, VS Code terminal). Need Python or Git first? See <a routerLink="/docs" fragment="prereq">Docs → Installing the prerequisites</a>.</p>
       </div>
 
       <h2>3 · Run it in your IDE</h2>

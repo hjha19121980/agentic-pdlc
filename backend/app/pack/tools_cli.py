@@ -6,6 +6,7 @@
   python .pdlc/tools/pdlc_tools.py deps    <dir>                      requirements.txt vs small built-in advisory list
   python .pdlc/tools/pdlc_tools.py a11y    <file|dir> [--tokens f.json] [--axe URL]   WCAG static checks (+ axe-core via Playwright)
   python .pdlc/tools/pdlc_tools.py logs    <file>                     log analysis: levels, 5xx rate, latency, anomalies
+  python .pdlc/tools/pdlc_tools.py extract <file> [--out f.md]       read Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV/text into Markdown
   python .pdlc/tools/pdlc_tools.py pii     <dir> [--out f.json]       personal-data pattern scan (values redacted; screening aid, not legal advice)
   python .pdlc/tools/pdlc_tools.py load    <url> [--users N --duration S --p95-ms X --max-error-pct Y --allow-remote]   stdlib HTTP load test (localhost/private by default)
 
@@ -20,12 +21,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:  # running from the installed pack
     import a11y as a11y_tool
+    import docextract
     import log_analysis
     import perf
     import privacy
     import static_analysis as sa
 except ImportError:  # running from the platform source tree
-    from app.tools import a11y as a11y_tool, log_analysis, perf, privacy, static_analysis as sa  # type: ignore
+    from app.tools import a11y as a11y_tool, docextract, log_analysis, perf, privacy, static_analysis as sa  # type: ignore
 
 for _s in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252
     if hasattr(_s, "reconfigure"):
@@ -123,6 +125,20 @@ def cmd_logs(a):
         emit(log_analysis.analyze(fh.read()), a.out)
 
 
+def cmd_extract(a):
+    try:
+        res = docextract.extract(a.path, max_chars=a.max_chars)
+    except docextract.ExtractError as e:
+        emit({"source": os.path.basename(a.path), "error": str(e)})
+        sys.exit(1)
+    if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(f"<!-- extracted from {res['source']} by pdlc_tools.py extract – verify against the original; images/charts/comments are not included -->\n\n" + res["markdown"] + "\n")
+        res = {k: v for k, v in res.items() if k != "markdown"} | {"written_to": a.out}
+    emit(res)
+
+
 def cmd_pii(a):
     files, skipped = read_files(a.path)
     f = privacy.scan_pii(files)
@@ -144,6 +160,11 @@ def main(argv=None):
         s.add_argument("path")
         s.add_argument("--out")
         s.set_defaults(fn=fn)
+    s = sub.add_parser("extract")
+    s.add_argument("path")
+    s.add_argument("--out")
+    s.add_argument("--max-chars", type=int, default=400000)
+    s.set_defaults(fn=cmd_extract)
     s = sub.add_parser("pii")
     s.add_argument("path")
     s.add_argument("--out")

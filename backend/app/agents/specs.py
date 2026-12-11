@@ -44,7 +44,7 @@ AGENTS: dict[str, AgentSpec] = {a.id: a for a in [
          O("frs", "Functional Requirement Specification", "markdown", "Functional + non-functional requirements, dependencies, business rules"),
          O("user_stories", "User Stories", "json", "JSON array of {id,feature_id,as_a,i_want,so_that,priority,acceptance_criteria:[string]}"),
          O("acceptance_criteria", "Acceptance Criteria", "markdown", "Gherkin Given/When/Then per story"),
-         O("requirement_gaps", "Requirement Gaps & Open Questions", "markdown"),
+         O("requirement_gaps", "Requirement Gaps & Open Questions", "markdown", "Numbered open questions Q-1…Q-n, each with context, options, impact, blocking flag, status and an empty `Answer:` line the user fills via /pdlc-answer"),
          O("rtm", "Requirement Traceability Matrix", "json", "JSON array of {requirement_id,feature_id,story_ids:[],test_case_ids:[],status}")),
         ("Functional & non-functional requirements", "Dependencies & business rules", "User stories & acceptance criteria", "Gap analysis"),
         "You are a Principal Business Analyst. Requirements must be unambiguous, testable and traceable.",

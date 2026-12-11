@@ -1,7 +1,7 @@
 import { IconComponent } from '../shared/icon';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
+import { AGENT_ROLES, COMMANDS, GATES, PREREQS, SKILLS } from '../content';
 
 @Component({
   selector: 'app-introduction-page',
@@ -18,7 +18,7 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
       </div>
       <ul class="stats" aria-label="Key facts">
         <li><strong>15</strong><span>specialised agents</span></li><li><strong>15</strong><span>lifecycle stages</span></li>
-        <li><strong>4</strong><span>human approval gates</span></li><li><strong>0</strong><span>API keys needed</span></li>
+        <li><strong>{{ skills.length }}</strong><span>coding-standard skills</span></li><li><strong>4</strong><span>human approval gates</span></li><li><strong>0</strong><span>API keys needed</span></li>
       </ul>
     </header>
     <section aria-labelledby="why">
@@ -149,6 +149,27 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
       </div>
     </section>
 
+    <section aria-labelledby="skills">
+      <h2 id="skills">Skills – coding standards on demand</h2>
+      <p class="muted">Agents do the work; <strong>skills</strong> give them (and you) reference knowledge. In Claude Code the pack installs <strong>{{ skills.length }} coding-standard skills</strong>
+        in <code>.claude/skills/</code>. Each one switches on automatically when you work on that language, so code is written and reviewed against the same numbered rules.</p>
+      <div class="grid cols">
+        <div class="card"><h3>Agent vs. skill</h3><p>An <strong>agent</strong> is a worker with its own context, tools and outputs (for example Code Review). A <strong>skill</strong> is a reusable instruction the model loads when it is relevant – it does not run on its own.</p></div>
+        <div class="card"><h3>One copy of each standard</h3><p>The skills are thin: they point to <code>.pdlc/standards/&lt;language&gt;.md</code>, so there is a single file to edit. Cursor, Copilot and other assistants read the same files through the agent definitions.</p></div>
+        <div class="card"><h3>Precedence</h3><p><strong>1.</strong> your own files in <code>.pdlc/standards/custom/</code> · <strong>2.</strong> the repository's own lint and style configuration · <strong>3.</strong> the baseline rules. A higher level wins and the deviation is noted.</p></div>
+        <div class="card"><h3>How they are used</h3><p>Technical Architect picks the standards for the stack, Development follows them, and Code Review cites the rule ID (for example <code>NG-5 (MUST)</code>) for every violation. A violated MUST rule is a high finding.</p></div>
+      </div>
+      <h3 style="margin-top:22px">Available skills</h3>
+      <div class="grid cols skills">
+        @for (s of skills; track s.id) {
+          <div class="card hover skill"><div class="icon" aria-hidden="true"><app-icon [name]="s.icon" [size]="22" /></div>
+            <div><h3>{{ s.name }}</h3><p class="small muted"><code>pdlc-standards-{{ s.id }}</code></p>
+              <p class="small">{{ s.rules }} rules · IDs <code>{{ s.prefix }}-n</code></p><p class="small muted">{{ s.applies }}</p></div></div>
+        }
+      </div>
+      <p class="hint">The standards are general baselines drafted for this pack – have your engineering leads review and adapt them, or add your own under <code>custom/</code>. Only Python is checked by bundled tools; for other languages the project's own linters do the enforcing. Details: <a routerLink="/docs" fragment="standards">Docs → Coding standards</a>.</p>
+    </section>
+
     <section aria-labelledby="approve">
       <h2 id="approve">Do I approve manually? <span class="yes">Yes.</span></h2>
       <div class="callout" role="note">
@@ -156,6 +177,10 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
         Agents never approve their own work. At every enabled gate the run <em>stops and waits</em> for your decision. After you approve, the orchestrator continues automatically – you
         only need <code>/pdlc-next</code> to resume after a break, a new chat session or a failure. <code>/pdlc-reject</code> requires feedback, because that text is handed to the agents who redo the work.
         The <strong>production deployment gate is mandatory</strong> and can never be switched off; the other three gates can be turned off when you run <code>/pdlc-start</code> (they are then auto-approved and logged in the audit file).
+      </div>
+      <div class="callout" role="note" style="margin-top:12px">
+        <strong>Open questions:</strong> the Business Analyst lists gaps as numbered questions (<code>Q-1</code>, <code>Q-2</code> …) in <code>requirement_gaps.md</code>. Answer them with
+        <code>/pdlc-answer Q-1: &lt;answer&gt;; Q-2: &lt;answer&gt;</code> – only the Business Analyst re-runs to apply your answers. Blocking questions must be answered (or explicitly accepted as assumptions) before you approve the requirements gate.
       </div>
       <h3 style="margin-top:16px">Approval gates</h3>
       <div class="card" style="padding:0;overflow:auto">
@@ -233,11 +258,12 @@ import { AGENT_ROLES, COMMANDS, GATES, PREREQS } from '../content';
     .diagram svg { width: 100%; height: auto; min-width: 760px } .diagram { overflow-x: auto }
     .legend { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px } .dot { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; color: #fff; font-weight: 700; font-size: 13px; margin-right: 8px }
     .dot.blue { background: #0058ab } .dot.brown { background: #b45309 } .yes { color: var(--c-ok) }
+    .skill { display: flex; gap: 12px; align-items: flex-start } .skill h3 { margin: 0 0 2px; font-size: 16px } .skill p { margin: 2px 0 }
     td code { white-space: normal; word-break: break-word }
   `],
 })
 export class IntroductionPage {
-  prereqs = PREREQS; roles = AGENT_ROLES; gates = GATES; commands = COMMANDS;
+  prereqs = PREREQS; roles = AGENT_ROLES; skills = SKILLS; gates = GATES; commands = COMMANDS;
   flow: { t: string; g?: boolean; m?: boolean }[][] = [
     [{ t: 'Codebase Analyst (existing repos only)' }], [{ t: 'Product Manager' }], [{ t: 'Business Analyst' }], [{ t: 'Requirements approval', g: true }],
     [{ t: 'Solution Architect → Technical Architect' }, { t: 'UI/UX Designer' }], [{ t: 'Design approval', g: true }],

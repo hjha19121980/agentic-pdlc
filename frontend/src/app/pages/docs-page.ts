@@ -126,6 +126,7 @@ import { COMMANDS, FAQ, GLOSSARY, TROUBLE } from '../content';
             <li><strong>Technical Architect</strong> selects the standards for the stack and names them in the technical specification.</li>
             <li><strong>Development</strong> reads and follows them. <strong>Code Review</strong> checks the diff and cites the rule ID, for example <code>PY-6 (MUST)</code>.</li>
           </ol>
+          <p><strong>Claude Code:</strong> each standard is also installed as a skill (<code>.claude/skills/pdlc-standards-&lt;language&gt;/</code>). The skills are thin: they trigger when you work on that language, then point to the single copy in <code>.pdlc/standards/</code>, so your <code>custom/</code> overrides still apply.</p>
           <p><strong>Precedence:</strong> your own standards in <code>.pdlc/standards/custom/</code> (never overwritten by the installer) → the repository's own lint and style configuration → the baseline files.</p>
           <div class="callout warn"><strong>Please review before relying on them.</strong> The baselines are general good practice drafted for this pack – have your engineering leads review and adapt them. Only Python is checked by bundled tools; for other languages enforcement comes from the project's own linters, formatters and test runners.</div>
         </section>

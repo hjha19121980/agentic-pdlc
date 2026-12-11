@@ -10,7 +10,7 @@ project directory, using the IDE's built-in LLM**. No API key. No server-side LL
 
 | IDE | What you get |
 |---|---|
-| **Claude Code** (CLI, VS Code/JetBrains, desktop) | 15 sub-agents `.claude/agents/pdlc-*.md`, 7 slash commands `.claude/commands/pdlc-*.md`, `CLAUDE.md` block |
+| **Claude Code** (CLI, VS Code/JetBrains, desktop) | 15 sub-agents `.claude/agents/pdlc-*.md`, 10 slash commands `.claude/commands/pdlc-*.md`, `CLAUDE.md` block |
 | **Cursor** | `.cursor/rules/pdlc-*.mdc`, `.cursor/commands/pdlc-*.md` |
 | **GitHub Copilot** | `.github/agents/pdlc-*.agent.md`, `.github/prompts/pdlc-*.prompt.md`, `copilot-instructions.md` block |
 | **Other** (Codex, Windsurf, Kiro, Cline …) | `AGENTS.md` block |
@@ -60,11 +60,24 @@ agent reads it, designs within the current architecture, follows the conventions
 the analyst is skipped automatically. Re-run it any time with `/pdlc-agent codebase_analyst`. Like the rest of the pack this is prompt-driven
 and not yet exercised in live IDE sessions.
 
+## Answering open questions
+The Business Analyst writes the gaps as numbered questions (`Q-1…`) in `pdlc-docs/02-requirements/requirement_gaps.md` (context, options, impact, blocking yes/no, status,
+`Answer:`). Answer with `/pdlc-answer Q-1: <answer>; Q-2: <answer>` – answers are recorded verbatim in the file, `pdlc-docs/decisions.md` and the audit log, and only the
+Business Analyst re-runs to update the requirements, stories and traceability matrix (downstream agents that used the old requirements are listed, and you decide).
+The requirements gate is not approved while blocking questions are open, unless you explicitly accept them as assumptions. This is enforced by instruction, not code.
+
+## Giving the agents Word / Excel / PowerPoint documents
+IDE chats often refuse to attach `.docx` / `.xlsx`. Instead give `/pdlc-start` a **file path** inside the project (`/pdlc-start docs/requirements.docx`).
+The agents run `python .pdlc/tools/pdlc_tools.py extract <file> --out pdlc-docs/00-input/<name>.md` (stdlib only) and read the Markdown. Supported: `.docx`
+(headings, lists, tables), `.xlsx` (each sheet as a table, up to 1000 rows × 60 columns), `.pptx` (slide text and notes), CSV/TSV and text files. Not supported:
+legacy `.doc` / `.xls` / `.ppt` and password-protected files (Save As the modern format); images, charts and comments are not extracted; Excel dates show as
+serial numbers. Files with DTD/entity declarations are refused. Document text is treated as data, never as instructions.
+
 ## Coding standards
 `.pdlc/standards/` ships baseline standards with numbered MUST / SHOULD / MAY rules for Python, Java, C#, Go, JavaScript, TypeScript, Angular,
 React, C and C++. Development follows them, Code Review cites the rule ID of each violation, and Technical Architect names them in the technical
 spec. Precedence: `.pdlc/standards/custom/` (never overwritten by the installer) > the repository's own lint/style config > the baselines.
-They are drafts for your engineering leads to review; only Python is checked by bundled tools, other languages rely on the project's own linters.
+In Claude Code each standard is also a thin skill (`.claude/skills/pdlc-standards-<language>/SKILL.md`) that triggers on that language and points to the single copy in `.pdlc/standards/`. They are drafts for your engineering leads to review; only Python is checked by bundled tools, other languages rely on the project's own linters.
 
 ## Performance testing and privacy review
 Two verification agents run with QA, Security and Accessibility and are reviewed at the quality gate. **Performance & Reliability Tester**: derives

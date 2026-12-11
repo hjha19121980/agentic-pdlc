@@ -41,13 +41,26 @@ MENU = [("claude-code", "Claude Code (CLI, VS Code / JetBrains extension, deskto
         ("all", "All of the above")]
 
 
+EOF_HIT = False  # set when a prompt got no answer because stdin is closed / not a real terminal
+
+
 def ask(prompt: str, default: str = "") -> str:
     """input() that falls back to the default when there is no usable stdin (CI, closed pipe)."""
+    global EOF_HIT
     try:
         return input(prompt).strip() or default
     except EOFError:
+        EOF_HIT = True
         print()
         return default
+
+
+def not_offered_note() -> None:
+    print("\nJira, Confluence and GitHub connectors (MCP) – token / PAT setup was NOT offered:\n"
+          "  this is not an interactive terminal (for example Git Bash/mintty, a pipe, an IDE task or CI), so the installer cannot ask you.\n"
+          "  Set it up now in PowerShell, Command Prompt or your IDE's terminal:\n"
+          "      python .pdlc/tools/pdlc_setup.py mcp        (Git Bash: winpty python .pdlc/tools/pdlc_setup.py mcp)\n"
+          "  or re-run the installer there. Or pass --setup-mcp now to be prompted during installation.")
 
 
 def fetch(server: str, ide: str, api_key: str | None) -> bytes:
@@ -176,6 +189,10 @@ def main() -> None:
 
     # ---- connectors (Jira / Confluence / GitHub) – optional, skippable, repeatable
     setup = target / ".pdlc/tools/pdlc_setup.py"
+    if a.no_mcp:
+        print("\nConnector templates and token setup skipped (--no-mcp). Add them later by re-running the installer without --no-mcp.")
+    elif not setup.exists():
+        print("\nConnector setup script not found (.pdlc/tools/pdlc_setup.py) – re-run the installer with --force to restore it.")
     if not a.no_mcp and setup.exists():
         choice = a.setup_mcp
         if choice == "ask":
@@ -186,12 +203,16 @@ def main() -> None:
                 print("  1) Set up the connectors now")
                 print("  2) Skip for now – set up later with:  python .pdlc/tools/pdlc_setup.py mcp   (default)")
                 choice = "now" if ask("Choice [2]: ", "2") == "1" else "skip"
+                if EOF_HIT:
+                    not_offered_note()
             else:
                 choice = "skip"
+                not_offered_note()
         if choice == "now":
             subprocess.run([sys.executable, str(setup), "mcp", "--target", str(target)], check=False)
         else:
             print("\nConnector setup skipped. Later: python .pdlc/tools/pdlc_setup.py mcp   (check: python .pdlc/tools/pdlc_setup.py status)")
+            print("  (Jira / Confluence / GitHub are not connected yet – the agents work without them.)")
 
     first = {"claude-code": "/pdlc-start <your product idea>", "cursor": "/pdlc-start in Cursor chat", "copilot": "/pdlc-start in Copilot Chat (Agent mode)",
              "generic": "“Follow .pdlc/workflow.md and start a PDLC run for <idea>”", "all": "your assistant's /pdlc-start command"}[ides[0] if len(ides) == 1 else "all"]

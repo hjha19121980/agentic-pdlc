@@ -13,7 +13,7 @@ FOLDERS = {
     "technical_architect": "04-technical-design", "ui_ux": "05-ux-design", "development": "06-development", "code_review": "07-code-review",
     "qa": "08-qa", "security": "09-security", "accessibility": "10-accessibility", "devops": "11-devops", "monitoring": "12-monitoring",
 }
-EXT = {"markdown": "md", "json": "json", "mermaid": "mmd", "code": "sql", "yaml": "yaml", "html": "html"}
+EXT = {"markdown": "md", "json": "json", "mermaid": "md", "code": "sql", "yaml": "yaml", "html": "html"}
 
 # artifact keys with format 'files' are written into the real project, plus a manifest in pdlc-docs
 FILES_TARGET = {
@@ -97,7 +97,8 @@ AGENT_EXTRA: dict[str, dict] = {
         "procedure": [
             "Derive business requirements (BR-n), functional requirements (FR-n) and non-functional requirements (NFR-n) from the PRD; list dependencies and business rules.",
             "Write user stories `US-n` (As a / I want / So that) linked to a feature id, each with testable Given/When/Then acceptance criteria.",
-            "Find requirement gaps, contradictions and open questions; surface blocking ones to the user.",
+            "Find requirement gaps, contradictions and open questions and write them to `requirement_gaps.md` as **numbered questions** in exactly this format (the user answers them with `/pdlc-answer`):\n   ```\n   ### Q-1 – <short title>\n   - Context: <why it matters, source requirement/feature id>\n   - Options: <A … / B … / unknown>\n   - Impact if unanswered: <what breaks or stays ambiguous>\n   - Blocking: yes|no\n   - Status: open\n   - Answer:\n   ```\n   Never renumber existing questions; add new ones at the end. If answers already exist (from `/pdlc-answer`, `pdlc-docs/decisions.md` or your feedback), **apply them**: update the FRS, user stories, acceptance criteria and RTM, set `Status: answered` and keep the user's wording in `Answer:`. Do not invent answers – an unanswered question stays `open`, and you list the assumption you are working with under it.",
+            "Show the user the open **blocking** questions in your reply (id, title, options) and tell them to answer with `/pdlc-answer Q-1: <answer>; Q-2: <answer>`.",
             "Build the Requirement Traceability Matrix (requirement → feature → stories → test cases; test cases stay empty until QA fills them).",
             "Flag anything involving regulated data (GDPR, HIPAA, PCI-DSS …) and recommend consulting the Data Privacy Officer / Compliance.",
         ],

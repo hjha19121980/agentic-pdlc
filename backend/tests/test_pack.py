@@ -45,9 +45,17 @@ def test_all_agents_in_every_ide():
             assert f".pdlc/agents/{a}.md" in files
 
     std = build.build_files("all")
+    for p_ in (".claude/commands/pdlc-answer.md", ".cursor/commands/pdlc-answer.md", ".github/prompts/pdlc-answer.prompt.md"):
+        assert p_ in std and "Q-" in std[p_] and "business_analyst" in std[p_], p_
+    assert "### Q-1" in std[".pdlc/agents/business_analyst.md"] and "/pdlc-answer" in std[".pdlc/agents/business_analyst.md"] and "5a" in std[".pdlc/workflow.md"]
+    assert "Open questions check" in std[".claude/commands/pdlc-approve.md"]
     langs = ["python", "java", "csharp", "go", "javascript", "typescript", "angular", "react", "c", "cpp"]
     for l in langs:
         assert f".pdlc/standards/{l}.md" in std and "MUST" in std[f".pdlc/standards/{l}.md"], l
+    cl = build.build_files("claude-code")
+    for l in langs:
+        sk = cl[f".claude/skills/pdlc-standards-{l}/SKILL.md"]
+        assert sk.startswith("---\nname: pdlc-standards-" + l) and f".pdlc/standards/{l}.md" in sk and "custom" in sk
     for a_ in ("performance_tester", "privacy_compliance"):
         assert f".pdlc/agents/{a_}.md" in std and ".claude/agents/pdlc-" + a_.replace("_", "-") + ".md" in build.build_files("claude-code")
     wf = std[".pdlc/workflow.md"]
@@ -199,6 +207,29 @@ def test_installer_merge_and_tools(tmp_path):
     pj = json.loads(pii.stdout)
     assert {"personal-data-field", "pii-in-log", "card-literal"} <= {f["rule"] for f in pj["findings"]}
     assert "4111" not in pii.stdout and "passport_number" in pii.stdout  # values redacted, field names reported
+    # Word / Excel / PowerPoint extraction (the IDE chat may refuse these attachments; the pack reads them from disk)
+    WNS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    with zipfile.ZipFile(proj / "req.docx", "w") as zd:
+        zd.writestr("word/document.xml", f'<w:document {WNS}><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Goals</w:t></w:r></w:p>'
+                    '<w:p><w:r><w:t>Faster onboarding</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>ID</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Need</w:t></w:r></w:p></w:tc></w:tr>'
+                    '<w:tr><w:tc><w:p><w:r><w:t>R1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Export to PDF</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>')
+    with zipfile.ZipFile(proj / "data.xlsx", "w") as zx:
+        zx.writestr("xl/workbook.xml", '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Users" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        zx.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+        zx.writestr("xl/sharedStrings.xml", '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Name</t></si><si><t>Role</t></si><si><t>Ana</t></si></sst>')
+        zx.writestr("xl/worksheets/sheet1.xml", '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>42</v></c></row></sheetData></worksheet>')
+    ex = run(tool, "extract", "req.docx", "--out", "pdlc-docs/00-input/req.md", cwd=proj)
+    assert ex.returncode == 0 and json.loads(ex.stdout)["written_to"]
+    md = (proj / "pdlc-docs/00-input/req.md").read_text(encoding="utf-8")
+    assert "# Goals" in md and "Faster onboarding" in md and "| R1 | Export to PDF |" in md
+    xs = json.loads(run(tool, "extract", "data.xlsx", cwd=proj).stdout)["markdown"]
+    assert "## Sheet: Users" in xs and "| Ana | 42 |" in xs
+    (proj / "old.doc").write_bytes(b"\xd0\xcf\x11\xe0" + b"0" * 20)
+    bad = run(tool, "extract", "old.doc", cwd=proj)
+    assert bad.returncode != 0 and "Save As" in bad.stdout
+    with zipfile.ZipFile(proj / "evil.docx", "w") as ze:
+        ze.writestr("word/document.xml", '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><w:document ' + WNS + '><w:body/></w:document>')
+    assert "unsafe XML" in run(tool, "extract", "evil.docx", cwd=proj).stdout
     # load tool: refuses non-local targets, runs against a local server
     assert "refusing" in json.loads(run(tool, "load", "http://8.8.8.8/", "--duration", "1", cwd=proj).stdout)["error"]
     import http.server, threading
@@ -246,7 +277,7 @@ def test_interactive_installer_and_connector_setup(tmp_path):
     proj.mkdir()
     # 1) non-interactive install defaults to SKIPPING connector setup
     r = run(INSTALL, "--ide", "all", "--target", proj, "--zip", z)
-    assert r.returncode == 0 and "Connector setup skipped" in r.stdout and (proj / ".pdlc/tools/pdlc_setup.py").exists()
+    assert r.returncode == 0 and "Connector setup skipped" in r.stdout and "NOT offered" in r.stdout and (proj / ".pdlc/tools/pdlc_setup.py").exists()
     assert "${JIRA_API_TOKEN}" not in (proj / ".mcp.json").read_text()
     # 2) status before setup, nothing stored
     st = _setup(tmp_path, "", "status")
